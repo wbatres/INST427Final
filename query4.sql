@@ -16,3 +16,18 @@ JOIN payment p oN r.rental_id = p.rental_id
 
 GROUP BY c.category_id, c.name, f.film_id, f.title
 )
+
+-- rank movies on total revenue
+ranked_films AS (
+SELECT category, film_id, title, total_revenue, total_rentals, 
+
+DENSE_RANK() OVER {
+	-- restarts ranking for the categories
+	PARTITION BY category
+	ORDER BY total_revenue DESC ) AS revenue_rank
+	-- highest is at rank 1
+	FROM film_category_revenue
+	
+}
+
+)
