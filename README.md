@@ -1,4 +1,4 @@
-﻿# INST427Final
+﻿# INST427 Final - DVD4U Website 
 
 ***Quick Start Guide and setup instructions:*** 
 
@@ -26,7 +26,13 @@
 8. Open a second pagila query window.
 9. Open pagila-insert-data.sql and execute.
 10. Create an additional column within the customer table using “ALTER TABLE customer ADD COLUMN user_password text;”
+11. NOTE: All users in the customer table will have [null] as the datatype
+12. Once all dependencies and files have been uploaded, navigate to the terminal used to install Python dependencies and run the command "streamlit run main.py" within the app directory file path
 
+
+***Dependencies List:*** 
+A list of dependencies needed to run the website; please install these to your Python environment before running Streamlit
+Python Dependencies: pip install streamlit pandas sqlalchemy
 
 ***Target Audience Context:*** 
 
