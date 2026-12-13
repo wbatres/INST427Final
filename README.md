@@ -4,34 +4,15 @@
 
 1. Download the pagila.zip file and decompress it. The zip contains the following files.
 
-pagila_schema.sql
-category.csv
-language.csv
-pagila-insert-data.sql
-city.csv
-payment.csv
-release_year_update.sql
-country.csv
-rental.csv
-before_additional_sakila_
-customer.csv
-staff.csv
-data.sql
-docker-compose.yml
-store.csv
-additional_sakila_data.sql
-film_actor.csv
-query_1_result.csv
-get_customer_balance.sql
-film_category.csv
-query_2_result.csv
-actor.csv
-film.csv
-query_3_result.csv
-address.csv
-inventory.csv
-
-
+| pagila_schema.sql | category.csv | language.csv |
+| pagila-insert-data.sql | city.csv | payment.csv |
+| release_year_update.sql | country.csv | rental.csv |
+| before_additional_sakila_ | customer.csv | staff.csv | data.sql
+| docker-compose.yml | |store.csv | additional_sakila_data.sql |
+| film_actor.csv | query_1_result.csv | get_customer_balance.sql |
+| film_category.csv | query_2_result.csv | actor.csv | 
+| film.csv | query_3_result.csv | address.csv |
+|inventory.csv |
 
 
 2. Open pgAdmin4 and ensure that the server is connected and active.
