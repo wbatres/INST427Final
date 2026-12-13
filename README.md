@@ -1,5 +1,10 @@
 ﻿# INST427 Final - DVD4U Website 
 
+***Dependencies List:*** 
+A list of dependencies needed to run the website; please install these to your Python environment before running Streamlit
+Python Dependencies: pip install streamlit pandas sqlalchemy
+
+
 ***Quick Start Guide and setup instructions:*** 
 
 1. Download the pagila.zip file and decompress it. The zip contains the following files.
@@ -29,10 +34,6 @@
 11. NOTE: All users in the customer table will have [null] as the datatype
 12. Once all dependencies and files have been uploaded, navigate to the terminal used to install Python dependencies and run the command "streamlit run main.py" within the app directory file path
 
-
-***Dependencies List:*** 
-A list of dependencies needed to run the website; please install these to your Python environment before running Streamlit
-Python Dependencies: pip install streamlit pandas sqlalchemy
 
 ***Target Audience Context:*** 
 
