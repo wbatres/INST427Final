@@ -83,6 +83,102 @@ FROM top_films_per_season
 ORDER BY rental_year, calendar_season, title;
 """)
 
+customer_monthly_rentals = text("""
+-- writing query 3: needs to meet the recursive CTE requirement 
+-- question to answer: 
+	-- How much have I spent this year on rentals? 
+	-- How much has each customer spent each month and what are the totals? 
+	-- the "spending over time" will be the recursive CTE 
+
+-- making month series to list the months between the first and last payment date
+WITH RECURSIVE month_series AS (
+    SELECT 
+    -- need month 1
+        DATE_TRUNC('month', MIN(payment_date)) :: date AS month_start 
+        FROM payment
+
+        UNION ALL
+
+    -- finding each indiv month 
+    SELECT (month_start + INTERVAL '1 month') :: date 
+    FROM month_series
+
+    -- only get months when current month is earlier than previous month
+    WHERE month_start < 
+        (SELECT DATE_TRUNC('month', MAX(payment_date)) :: date 
+        FROM payment
+        )
+    ),
+
+-- monthly spending
+monthly_spend AS (
+    SELECT customer_id, 
+    DATE_TRUNC('month', payment_date) :: date AS month_start, 
+    SUM(amount) AS monthly_total 
+    FROM payment
+    GROUP BY customer_id, DATE_TRUNC('month', payment_date) )
+
+-- customers per month
+SELECT 
+	c.customer_id, c.first_name, ms.month_start, 
+	-- if the customer didn't make any payments, show 0
+	COALESCE(m.monthly_total,0) AS monthly_total,
+
+	-- find the running total per month
+	SUM (COALESCE(m.monthly_total,0)) OVER (
+		PARTITION BY c.customer_id
+		ORDER BY ms.month_start
+	) AS running_total
+
+FROM customer c 
+CROSS JOIN month_series ms
+
+LEFT JOIN monthly_spend m
+ON c.customer_id = m.customer_id
+AND ms.month_start = m.month_start
+
+ORDER BY c.customer_id, ms.month_start;                               
+""")
+
+top_category_revenue = text(""" 
+    -- top 5 revenue generating movies within each film category 
+
+-- revenue for each movie in the category
+WITH film_category_revenue AS (
+SELECT c.category_id, c.name AS category, f.film_id, f.title,
+SUM(p.amount)AS total_revenue,
+COUNT(DISTINCT r.rental_id) AS total_rentals
+
+FROM category c
+-- joins category -> film -> inventory -> rental -> payment
+JOIN film_category fc ON c.category_id = fc.category_id
+JOIN film f ON fc.film_id = f.film_id
+JOIN inventory i ON f.film_id = i.film_id
+JOIN rental r ON i.inventory_id = r.inventory_id
+JOIN payment p oN r.rental_id = p.rental_id 
+
+GROUP BY c.category_id, c.name, f.film_id, f.title
+),
+
+-- rank movies on total revenue
+ranked_films AS (
+SELECT category, film_id, title, total_revenue, total_rentals, 
+
+DENSE_RANK() OVER (
+	-- restarts ranking for the categories
+	PARTITION BY category
+	ORDER BY total_revenue DESC ) AS revenue_rank
+	-- highest is at rank 1
+	FROM film_category_revenue
+)
+
+-- -- top 5 ranks
+SELECT category, title, total_revenue, total_rentals, revenue_rank
+FROM ranked_films
+WHERE revenue_rank <=5 
+ORDER BY category, revenue_rank, title;                               
+""")
+
 def credentials_populator(email, password):
     params = {"email": email,"password": password}
     df = pd.read_sql(password_auth_query, engine, params=params)

@@ -35,15 +35,3 @@ FROM ranked_films
 WHERE revenue_rank <=5 
 ORDER BY category, revenue_rank, title;
 
--- testing 
--- looks correct, when a new category starts the rank is at 1
--- rank 1 has the highest revenue compared to the others
--- checking every category has rankings
-
--- SELECT category, MIN(revenue_rank), MAX(revenue_rank), COUNT(*) number_of_movies
--- FROM ranked_films
--- GROUP BY category
--- ORDER BY category;
-
--- SELECT COUNT(*)FROM category;
--- returned 16, matches the query result

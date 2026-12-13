@@ -55,14 +55,5 @@ AND ms.month_start = m.month_start
 
 ORDER BY c.customer_id, ms.month_start;
 
--- testing and checking that it worked correctly
-	-- noticed rows with a "0" in monthly_total, COALESCE worked
-	-- customers monthly totals add up to running_totals, worked
 
--- need to test expected rows, returned rows: 2995
-SELECT (SELECT COUNT(*) FROM customer) * (SELECT COUNT(DISTINCT DATE_TRUNC('month', payment_date))
-FROM payment)
-AS expected;
--- returns 2995!	
-	
 
