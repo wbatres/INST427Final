@@ -38,5 +38,5 @@ In the context of our project, the target audience will be mainly consumers look
 ***ERD of Tables within Database:*** 
 
 <br>
-<img src="/assets/ERD_img.png" alt="ERD Image" width="100%">
+<img src="/assets/ERD_image.png" alt="ERD Image" width="100%">
 
