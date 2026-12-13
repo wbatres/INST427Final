@@ -38,6 +38,28 @@ rental_history = text("""
     WHERE customer_id = 1 
 """)
 
+past_6month_rentals = text("""
+WITH customer_rentals AS (SELECT
+	c.customer_id, c.first_name, c.last_name, 
+	f.title, r.rental_date, r.return_date, 
+	ROW_NUMBER() OVER(
+		PARTITION BY c.customer_id ORDER BY r.rental_date) AS rental_rank
+	
+	FROM customer c 
+	JOIN rental r ON c.customer_id = r.customer_id
+	JOIN inventory i ON r.inventory_id = i.inventory_id
+	JOIN film f ON i.film_id = f.film_id
+
+	WHERE r.rental_date >= (SELECT MAX(rental_date) - INTERVAL '6 months' 
+	FROM rental ))
+	
+	SELECT customer_id, 
+	CONCAT(last_name, ', ',first_name ) AS customer_name, 
+	title, 
+	rental_date, return_date, rental_rank
+	FROM customer_rentals ORDER BY customer_id, rental_rank;
+""")
+
 all_time_seasonal_favorites = text("""
 -- Creates a CTE that extracts the year and date of the rental as well as its inventory_id and title
 WITH rental_year_month AS (
