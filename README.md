@@ -36,4 +36,7 @@ In the context of our project, the target audience will be mainly consumers look
 
   
 ***ERD of Tables within Database:*** 
-![ERD Image](ERD_img.png)
+
+<br>
+<img src="ERD_img.png" alt="ERD Image" width="100%">
+
