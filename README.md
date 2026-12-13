@@ -4,15 +4,17 @@
 
 1. Download the pagila.zip file and decompress it. The zip contains the following files.
 
+| File | File | File |
+| --- | --- | --- |
 | pagila_schema.sql | category.csv | language.csv |
 | pagila-insert-data.sql | city.csv | payment.csv |
 | release_year_update.sql | country.csv | rental.csv |
-| before_additional_sakila_ | customer.csv | staff.csv | data.sql
-| docker-compose.yml | |store.csv | additional_sakila_data.sql |
+| before_additional_sakila_data.sql | customer.csv | staff.csv |
+| docker-compose.yml | store.csv | additional_sakila_data.sql |
 | film_actor.csv | query_1_result.csv | get_customer_balance.sql |
-| film_category.csv | query_2_result.csv | actor.csv | 
+| film_category.csv | query_2_result.csv | actor.csv |
 | film.csv | query_3_result.csv | address.csv |
-|inventory.csv |
+| inventory.csv | | |
 
 
 2. Open pgAdmin4 and ensure that the server is connected and active.
@@ -25,3 +27,13 @@
 9. Open pagila-insert-data.sql and execute.
 10. Create an additional column within the customer table using “ALTER TABLE customer ADD COLUMN user_password text;”
 
+
+***Target Audience Context:*** 
+
+This project aims to create a digitized catalog of the Pagila database which holds records to DVD and movie rentals of a retail store. The user interface is created using steamlit, with a python bridge to a postgreSQL database server providing the data fed to the user interface.
+In the context of our project, the target audience will be mainly consumers looking to rent individual movies, but will be helpful for returning customers from the two retail stores. The website will cater to individuals who prefer looking for and accessing movies online, rather than going in person to a physical store. This audience may be more middle aged or younger, as those audiences are more familiar with the other digital platforms like Netflix and Hulu. Additionally, this could cater to an audience looking to save time on finding movies because the website can show movie ratings quickly. New customers can also explore the movie catalog without having to go in person to see the selection. 
+	Furthermore, the website helps returning customers because they can more easily explore movies based on genres from what they know they have liked. This process becomes much easier with repeat customers being able to access previous rental history. The website benefits both returning and new customers, as well as those looking for the online convenience of renting movies. The goal is for this platform to make movie rentals more accessible and convenient for customers who may be more familiar with online platforms, seek convenience, or are unable to travel to the physical location.
+
+  
+***ERD of Tables within Database:*** 
+![ERD Image] (ERD_img.png)
