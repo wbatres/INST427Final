@@ -1,4 +1,8 @@
-git s
+import streamlit as st 
+import pandas as pd
+import re
+from sqlalchemy import create_engine, text
+
 # Global variable holding the customers unique identifier in the SQL database (customer_id)
 global customer_code
 
@@ -11,7 +15,7 @@ def get_engine():
 
 engine = get_engine()
 
-# SQL Script definition used for credentials_populator function
+# SQL Script definition used forgit status credentials_populator function
 password_auth_query = text("""
     SELECT email, user_password
     FROM customer 
@@ -35,6 +39,29 @@ rental_history = text("""
     JOIN film_category fc USING (film_id)
     JOIN category c USING (category_id)
     WHERE customer_id = 1 
+""")
+
+# SQL Script definition used for six_month_rental function
+past_6month_rentals = text("""
+WITH customer_rentals AS (SELECT
+	c.customer_id, c.first_name, c.last_name, 
+	f.title, r.rental_date, r.return_date, 
+	ROW_NUMBER() OVER(
+		PARTITION BY c.customer_id ORDER BY r.rental_date) AS rental_rank
+	
+	FROM customer c 
+	JOIN rental r ON c.customer_id = r.customer_id
+	JOIN inventory i ON r.inventory_id = i.inventory_id
+	JOIN film f ON i.film_id = f.film_id
+
+	WHERE r.rental_date >= (SELECT MAX(rental_date) - INTERVAL '6 months' 
+	FROM rental ))
+	
+	SELECT customer_id, 
+	CONCAT(last_name, ', ',first_name ) AS customer_name, 
+	title, 
+	rental_date, return_date, rental_rank
+	FROM customer_rentals ORDER BY customer_id, rental_rank;
 """)
 
 # SQL Script definition used for seaonal_favorites function
@@ -83,6 +110,102 @@ FROM top_films_per_season
 ORDER BY rental_year, calendar_season, title;
 """)
 
+customer_monthly_rentals = text("""
+-- writing query 3: needs to meet the recursive CTE requirement 
+-- question to answer: 
+	-- How much have I spent this year on rentals? 
+	-- How much has each customer spent each month and what are the totals? 
+	-- the "spending over time" will be the recursive CTE 
+
+-- making month series to list the months between the first and last payment date
+WITH RECURSIVE month_series AS (
+    SELECT 
+    -- need month 1
+        DATE_TRUNC('month', MIN(payment_date)) :: date AS month_start 
+        FROM payment
+
+        UNION ALL
+
+    -- finding each indiv month 
+    SELECT (month_start + INTERVAL '1 month') :: date 
+    FROM month_series
+
+    -- only get months when current month is earlier than previous month
+    WHERE month_start < 
+        (SELECT DATE_TRUNC('month', MAX(payment_date)) :: date 
+        FROM payment
+        )
+    ),
+
+-- monthly spending
+monthly_spend AS (
+    SELECT customer_id, 
+    DATE_TRUNC('month', payment_date) :: date AS month_start, 
+    SUM(amount) AS monthly_total 
+    FROM payment
+    GROUP BY customer_id, DATE_TRUNC('month', payment_date) )
+
+-- customers per month
+SELECT 
+	c.customer_id, c.first_name, ms.month_start, 
+	-- if the customer didn't make any payments, show 0
+	COALESCE(m.monthly_total,0) AS monthly_total,
+
+	-- find the running total per month
+	SUM (COALESCE(m.monthly_total,0)) OVER (
+		PARTITION BY c.customer_id
+		ORDER BY ms.month_start
+	) AS running_total
+
+FROM customer c 
+CROSS JOIN month_series ms
+
+LEFT JOIN monthly_spend m
+ON c.customer_id = m.customer_id
+AND ms.month_start = m.month_start
+
+ORDER BY c.customer_id, ms.month_start;                               
+""")
+
+top_category_revenue = text(""" 
+    -- top 5 revenue generating movies within each film category 
+
+-- revenue for each movie in the category
+WITH film_category_revenue AS (
+SELECT c.category_id, c.name AS category, f.film_id, f.title,
+SUM(p.amount)AS total_revenue,
+COUNT(DISTINCT r.rental_id) AS total_rentals
+
+FROM category c
+-- joins category -> film -> inventory -> rental -> payment
+JOIN film_category fc ON c.category_id = fc.category_id
+JOIN film f ON fc.film_id = f.film_id
+JOIN inventory i ON f.film_id = i.film_id
+JOIN rental r ON i.inventory_id = r.inventory_id
+JOIN payment p oN r.rental_id = p.rental_id 
+
+GROUP BY c.category_id, c.name, f.film_id, f.title
+),
+
+-- rank movies on total revenue
+ranked_films AS (
+SELECT category, film_id, title, total_revenue, total_rentals, 
+
+DENSE_RANK() OVER (
+	-- restarts ranking for the categories
+	PARTITION BY category
+	ORDER BY total_revenue DESC ) AS revenue_rank
+	-- highest is at rank 1
+	FROM film_category_revenue
+)
+
+-- -- top 5 ranks
+SELECT category, title, total_revenue, total_rentals, revenue_rank
+FROM ranked_films
+WHERE revenue_rank <=5 
+ORDER BY category, revenue_rank, title;                               
+""")
+
 # Function to validates user input to check for SQL injections using regular expressions
 def user_input_verification(user_input):
     ver_regex = r"""
@@ -113,6 +236,7 @@ def credentials_populator(email, password):
     df = pd.read_sql(password_auth_query, engine, params=params)
     return df.empty
 
+
 # Runs SQL script using username (users email address) to filter for their customer information
 # within the customer table - then sets the global variable -customer_code- to the customer ID returned
 # populates the dashboard with a two row table of the data
@@ -136,3 +260,16 @@ def customer_rental_history():
 def seaonal_favorites():
     yearly_seasonal_favorites_df = pd.read_sql(all_time_seasonal_favorites, engine)
     st.dataframe(yearly_seasonal_favorites_df, use_container_width=True)
+
+# Runs SQL script to display the customers monthly spending habits 
+# populates the dashboard with a dataframe
+def monthly_customer_spending(): 
+    customer_monthly_spending_df = pd.read_sql(customer_monthly_rentals, engine)
+    st.dataframe(customer_monthly_spending_df, use_container_width=True) 
+
+# Runs SQL script to display the category and their corresponding revenue 
+# populates the dashboard with a dataframe
+def category_revenue():
+    category_revenue_df = pd.read_sql(top_category_revenue, engine)
+    st.dataframe(category_revenue_df, use_container_width=True)
+    
