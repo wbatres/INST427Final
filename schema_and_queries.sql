@@ -3,29 +3,30 @@ CREATE INDEX IF NOT EXISTS idx_rental_inventory_date
 ON rental (inventory_id, rental_date);
 ANALYZE rental;
 
--- Query 1: rentals in the past 6 months (customer 1 as an example)
+-- Query 1: rentals in the past 6 months 
 WITH customer_rentals AS (SELECT
-	c.customer_id, c.first_name, c.last_name,
-	f.title, r.rental_date, r.return_date,
+	c.customer_id, c.first_name, c.last_name, 
+	f.title, r.rental_date, r.return_date, 
 	ROW_NUMBER() OVER(
 		PARTITION BY c.customer_id ORDER BY r.rental_date) AS rental_rank
-
-	FROM customer c
+	
+	FROM customer c 
 	JOIN rental r ON c.customer_id = r.customer_id
 	JOIN inventory i ON r.inventory_id = i.inventory_id
 	JOIN film f ON i.film_id = f.film_id
 
-	 WHERE r.customer_id = 1
+	 WHERE r.customer_id = :customer_code
         AND r.rental_date >= (
             SELECT MAX(rental_date) - INTERVAL '6 months'
             FROM rental
-            WHERE customer_id = 1
+            WHERE customer_id = :customer_code
             )
         )
 
-	SELECT customer_id,
-	CONCAT(last_name, ', ',first_name ) AS customer_name,
-	title,
+	
+	SELECT customer_id, 
+	CONCAT(last_name, ', ',first_name ) AS customer_name, 
+	title, 
 	rental_date, return_date, rental_rank
 	FROM customer_rentals ORDER BY customer_id, rental_rank;
 
