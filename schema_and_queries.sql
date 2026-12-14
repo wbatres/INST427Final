@@ -1,8 +1,3 @@
--- Optimization: index added for query 2 
-CREATE INDEX IF NOT EXISTS idx_rental_inventory_date
-ON rental (inventory_id, rental_date);
-ANALYZE rental;
-
 -- Query 1: rentals in the past 6 months 
 WITH customer_rentals AS (SELECT
 	c.customer_id, c.first_name, c.last_name, 
@@ -29,6 +24,12 @@ WITH customer_rentals AS (SELECT
 	title, 
 	rental_date, return_date, rental_rank
 	FROM customer_rentals ORDER BY customer_id, rental_rank;
+
+
+-- Optimization: index added for query 2 
+CREATE INDEX IF NOT EXISTS idx_rental_inventory_date
+ON rental (inventory_id, rental_date);
+ANALYZE rental;
 
 -- Query 2: optimized seasonal favorites
 -- optimized top films per season, down from 48.16 ms to 26.90 ms
@@ -65,12 +66,7 @@ JOIN film f USING (film_id)
 WHERE r.season_rank = 1
 ORDER BY r.rental_year, r.calendar_season, f.title;
 
--- writing query 3: needs to meet the recursive CTE requirement 
--- question to answer: 
-	-- How much have I spent this year on rentals? 
-	-- How much has each customer spent each month and what are the totals? 
-	-- the "spending over time" will be the recursive CTE 
-
+--Query 3: needs to meet the recursive CTE requirement 
 -- making month series to list the months between the first and last payment date
 WITH RECURSIVE month_series AS (
     SELECT 
@@ -91,8 +87,6 @@ WITH RECURSIVE month_series AS (
        WHERE customer_id = :customer_code
        )
    ),
-
-
 -- monthly spending
 monthly_spend AS (
     SELECT customer_id, 
@@ -100,7 +94,6 @@ monthly_spend AS (
     SUM(amount) AS monthly_total 
     FROM payment
     GROUP BY customer_id, DATE_TRUNC('month', payment_date) )
-
 -- customers per month
 SELECT 
 	c.customer_id, c.first_name, ms.month_start, 
