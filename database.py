@@ -220,6 +220,18 @@ def customer_rental_history():
     customer_rental_history_df = pd.read_sql(rental_history, engine, params=params)
     st.table(customer_rental_history_df, border=True)
 
+def six_month_rentals():
+    recent_rentals_df = pd.read_sql(past_6month_rentals, engine)
+    st.dataframe(recent_rentals_df, use_container_width = True)
 def seaonal_favorites():
     yearly_seasonal_favorites_df = pd.read_sql(all_time_seasonal_favorites, engine)
     st.dataframe(yearly_seasonal_favorites_df, use_container_width=True)
+   
+def monthly_customer_spending(): 
+    customer_monthly_spending_df = pd.read_sql(customer_monthly_rentals, engine)
+    st.dataframe(customer_monthly_spending_df, use_container_width=True) 
+
+def category_revenue():
+    category_revenue_df = pd.read_sql(top_category_revenue, engine)
+    st.dataframe(category_revenue_df, use_container_width=True)
+    
