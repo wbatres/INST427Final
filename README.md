@@ -29,8 +29,13 @@
 12. Once all dependencies and files have been uploaded, navigate to the terminal used to install Python dependencies and run the command "streamlit run main.py" within the app directory file path
 
 **_Dependencies List:_**
+
 A list of dependencies needed to run the website; please install these to your Python environment before running Streamlit
 Python Dependencies: pip install streamlit pandas sqlalchemy re (python regular expression library)
+
+**Additional Files:**
+
+The assets folder stores the ERD, a PDF of the project file, and a file backup for the database. Please use these files as needed.
 
 **_Target Audience Context:_**
 
