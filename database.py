@@ -25,7 +25,7 @@ password_auth_query = text("""
 
 # SQL Script definition used for customer_information function
 customer_info = text("""
-    SELECT customer_id AS "Customer ID", first_name  AS "First Name", last_name AS "Last Name", email AS "Email", create_date AS "Account Creation Date"
+    SELECT customer_id AS "Customer ID", first_name  AS "First Name", last_name AS "Last Name", email AS "Email", TO_CHAR(create_date, 'Mon DD, YYYY') AS "Account Creation Date"
     FROM customer 
     WHERE email = :email
 """)
@@ -63,10 +63,10 @@ WITH customer_rentals AS (SELECT
         )
 
 	
-	SELECT customer_id, 
-	CONCAT(last_name, ', ',first_name ) AS customer_name, 
-	title, 
-	rental_date, return_date, rental_rank
+	SELECT
+	INITCAP(CONCAT(first_name , ' ',last_name )) AS "Customer Name", customer_id AS "Customer ID", 
+	INITCAP(title) AS "Film Title", 
+	TO_CHAR(rental_date, 'Mon DD, YYYY') AS "Rental Date", TO_CHAR(return_date, 'Mon DD, YYYY') AS "Return Date", rental_rank AS "Rental Rank (Oldest To Newest)"
 	FROM customer_rentals ORDER BY customer_id, rental_rank;
 """)
 
@@ -146,15 +146,15 @@ monthly_spend AS (
 
 -- customers per month
 SELECT 
-	c.customer_id, c.first_name, ms.month_start, 
+	TO_CHAR(ms.month_start, 'Mon') AS "Month", 
 	-- if the customer didn't make any payments, show 0
-	COALESCE(m.monthly_total,0) AS monthly_total,
+	TO_CHAR(COALESCE(m.monthly_total,0), 'FM$999,999,990.00') AS "Monthly Total",
 
 	-- find the running total per month
-	SUM (COALESCE(m.monthly_total,0)) OVER (
+	TO_CHAR(SUM (COALESCE(m.monthly_total,0)) OVER (
 		PARTITION BY c.customer_id
 		ORDER BY ms.month_start
-	) AS running_total
+	), 'FM$999,999,990.00' )AS "Running Total"
 
 FROM customer c 
 CROSS JOIN month_series ms
@@ -201,7 +201,7 @@ DENSE_RANK() OVER (
 )
 
 -- -- top 5 ranks
-SELECT category, title, total_revenue, total_rentals, revenue_rank
+SELECT category AS "Category", INITCAP(title) AS "Film Title", TO_CHAR(total_revenue, 'FM$999,999,990.00') AS "Revenue", total_rentals AS "Total Rentals", revenue_rank AS "Revenue Rank"
 FROM ranked_films
 WHERE revenue_rank <=5 
 ORDER BY category, revenue_rank, title;                               
@@ -252,7 +252,7 @@ def six_month_rentals():
    global customer_code
    params = {"customer_code": customer_code}
    recent_rentals_df = pd.read_sql(past_6month_rentals, engine, params=params)
-   st.dataframe(recent_rentals_df, use_container_width = True)
+   st.table(recent_rentals_df, border="horizontal")
 
 # Runs SQL script to return the customers entire rental history using their customer code
 # populates the dashboard with a table of the data
@@ -283,4 +283,4 @@ def category_revenue():
    global customer_code
    params = {"customer_code": customer_code}
    category_revenue_df = pd.read_sql(top_category_revenue, engine, params=params)
-   st.dataframe(category_revenue_df, use_container_width=True)
+   st.table(category_revenue_df, border="horizontal")

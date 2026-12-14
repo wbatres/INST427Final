@@ -67,12 +67,23 @@ def dashboard_page():
     st.subheader('Here are your past rentals:')
     database.customer_rental_history()
 
+
+    st.divider() 
+    # query 3
+    if st.button("View Monthly Customer Spending"):
+            st.session_state.show_monthly_spending = True
+        
+    if st.session_state.show_monthly_spending:
+        database.monthly_customer_spending()
+    
+    st.divider()
+
     if st.button("Click to see the highest rented seasonal films over the years"):
         st.session_state.show_seasonal = True
 
     if st.session_state.show_seasonal:
         database.seaonal_favorites()
-    
+
     st.divider()
     
     # query 1
@@ -82,13 +93,6 @@ def dashboard_page():
     if st.session_state.show_six_month:
         database.six_month_rentals()
     st.divider()    
-    # query 3
-    if st.button("View Monthly Customer Spending"):
-            st.session_state.show_monthly_spending = True
-        
-    if st.session_state.show_monthly_spending:
-        database.monthly_customer_spending()
-    st.divider() 
     
     # query 4
     if st.button("View Top 5 Movies by Genre"):
