@@ -31,6 +31,16 @@ def login_page():
         username = st.text_input("Username:")
         password = st.text_input("Password:", type='password')
 
+        # validates user input to check for SQL injections
+        if database.user_input_verification(username):
+            st.error("Invalid Input, please try again.")
+            return
+
+        # validates user input to check for SQL injections
+        if database.user_input_verification(password):
+                    st.error("Invalid Input, please try again.")
+                    return
+
         if st.button("Login"):
             if check_login(username, password):
                st.session_state.logged_in = True

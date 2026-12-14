@@ -1,0 +1,8 @@
+-- Python command to install dependencies; Run within terminal of python environment --
+pip install streamlit pandas sqlalchemy
+
+-- Libaries Used --
+import streamlit as st 
+import pandas as pd
+import re
+from sqlalchemy import create_engine, text

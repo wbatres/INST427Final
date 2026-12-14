@@ -1,7 +1,4 @@
-import streamlit as st 
-import pandas as pd
-from sqlalchemy import create_engine, text
-
+git s
 # Global variable holding the customers unique identifier in the SQL database (customer_id)
 global customer_code
 
@@ -14,7 +11,7 @@ def get_engine():
 
 engine = get_engine()
 
-# Password Authentication Query 
+# SQL Script definition used for credentials_populator function
 password_auth_query = text("""
     SELECT email, user_password
     FROM customer 
@@ -22,12 +19,14 @@ password_auth_query = text("""
     AND user_password = :password 
 """)
 
+# SQL Script definition used for customer_information function
 customer_info = text("""
     SELECT customer_id AS "Customer ID", first_name  AS "First Name", last_name AS "Last Name", email AS "Email", create_date AS "Account Creation Date"
     FROM customer 
     WHERE email = :email
 """)
 
+# SQL Script definition used for customer_rental_history function
 rental_history = text("""
     SELECT INITCAP(f.title) AS "Title", c.name AS "Category", TO_CHAR(r.rental_date, 'Mon DD, YYYY') AS "Rented On", TO_CHAR(r.return_date, 'Mon DD, YYYY') AS "Returned On", r.rental_id AS "Rental Code"
     FROM rental r
@@ -38,6 +37,7 @@ rental_history = text("""
     WHERE customer_id = 1 
 """)
 
+# SQL Script definition used for seaonal_favorites function
 all_time_seasonal_favorites = text("""
 -- Creates a CTE that extracts the year and date of the rental as well as its inventory_id and title
 WITH rental_year_month AS (
@@ -83,11 +83,39 @@ FROM top_films_per_season
 ORDER BY rental_year, calendar_season, title;
 """)
 
+# Function to validates user input to check for SQL injections using regular expressions
+def user_input_verification(user_input):
+    ver_regex = r"""
+    \bSELECT\b.*\bFROM\b |
+    \bINSERT\s+INTO\b |
+    \bDELETE\s+FROM\b |
+    \bUPDATE\b.*\bSET\b |
+    \bDROP\s+TABLE\b |
+    \bALTER\s+TABLE\b |
+    \bTRUNCATE\s+TABLE\b |
+    \bUNION\s+(ALL\s+)?SELECT\b |
+    \b(OR|AND)\s+\d+\s*\d+ |
+    -- |
+    /\* |
+    \*/ |
+    ;
+    """
+    return bool(re.search(
+        ver_regex, 
+        user_input,
+        re.IGNORECASE | re.VERBOSE | re.DOTALL
+    ))
+
+# Runs SQL script using parameters to filter within customers table, returns true if 
+# a user is found and false if no one was found matching the credentials provided
 def credentials_populator(email, password):
     params = {"email": email,"password": password}
     df = pd.read_sql(password_auth_query, engine, params=params)
     return df.empty
 
+# Runs SQL script using username (users email address) to filter for their customer information
+# within the customer table - then sets the global variable -customer_code- to the customer ID returned
+# populates the dashboard with a two row table of the data
 def customer_information(username):
     params = {"email": username}
     customer_df = pd.read_sql(customer_info, engine, params=params)
@@ -95,13 +123,16 @@ def customer_information(username):
     global customer_code
     customer_code = customer_df.at[0,"Customer ID"]
 
-
+# Runs SQL script to return the customers entire rental history using their customer code
+# populates the dashboard with a table of the data
 def customer_rental_history():
     global customer_code
     params = {"customer_code": customer_code}
     customer_rental_history_df = pd.read_sql(rental_history, engine, params=params)
     st.table(customer_rental_history_df, border=True)
 
+# Runs SQL script to display the all time seasonal favorites 
+# populates the dashboard with a dataframe of the data 
 def seaonal_favorites():
     yearly_seasonal_favorites_df = pd.read_sql(all_time_seasonal_favorites, engine)
     st.dataframe(yearly_seasonal_favorites_df, use_container_width=True)
