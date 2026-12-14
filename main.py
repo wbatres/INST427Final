@@ -12,9 +12,17 @@ if "logged_in" not in st.session_state:
 if "username" not in st.session_state:
     st.session_state.username = None
 
+if "show_six_month" not in st.session_state:
+    st.session_state.show_six_month = False
+
 if "show_seasonal" not in st.session_state:
     st.session_state.show_seasonal = False
 
+if "show_monthly_spending" not in st.session_state:
+    st.session_state.show_monthly_spending = False
+
+if "show_category_revenue" not in st.session_state:
+    st.session_state.show_category_revenue = False
 
 def check_login(username, password):
     results = database.credentials_populator(username, password)
@@ -56,6 +64,30 @@ def dashboard_page():
         database.seaonal_favorites()
     
     st.divider()
+    
+    # query 1
+    if st.button("View Rentals in the Past 6 Months"):
+        st.session_state.show_six_month = True
+    
+    if st.session_state.show_six_month:
+        database.six_month_rentals()
+    st.divider()    
+    # query 3
+    if st.button("View Monthly Customer Spending"):
+            st.session_state.show_monthly_spending = True
+        
+    if st.session_state.show_monthly_spending:
+        database.monthly_customer_spending()
+    st.divider() 
+    
+    # query 4
+    if st.button("View Top 5 Movies by Genre"):
+            st.session_state.show_category_revenue = True
+        
+    if st.session_state.show_category_revenue:
+            database.category_revenue()
+    st.divider()
+    
 
     if st.button("Logout"):
         st.session_state.logged_in = False
