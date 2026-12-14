@@ -54,8 +54,14 @@ WITH customer_rentals AS (SELECT
 	JOIN inventory i ON r.inventory_id = i.inventory_id
 	JOIN film f ON i.film_id = f.film_id
 
-	WHERE r.rental_date >= (SELECT MAX(rental_date) - INTERVAL '6 months' 
-	FROM rental ))
+	 WHERE r.customer_id = :customer_code
+        AND r.rental_date >= (
+            SELECT MAX(rental_date) - INTERVAL '6 months'
+            FROM rental
+            WHERE customer_id = :customer_code
+            )
+        )
+
 	
 	SELECT customer_id, 
 	CONCAT(last_name, ', ',first_name ) AS customer_name, 
@@ -131,11 +137,13 @@ WITH RECURSIVE month_series AS (
     FROM month_series
 
     -- only get months when current month is earlier than previous month
-    WHERE month_start < 
-        (SELECT DATE_TRUNC('month', MAX(payment_date)) :: date 
-        FROM payment
-        )
-    ),
+     WHERE month_start <
+       (SELECT DATE_TRUNC('month', MAX(payment_date)) :: date
+       FROM payment
+       WHERE customer_id = :customer_code
+       )
+   ),
+
 
 -- monthly spending
 monthly_spend AS (
@@ -163,6 +171,7 @@ CROSS JOIN month_series ms
 LEFT JOIN monthly_spend m
 ON c.customer_id = m.customer_id
 AND ms.month_start = m.month_start
+WHERE c.customer_id =:customer_code
 
 ORDER BY c.customer_id, ms.month_start;                               
 """)
@@ -183,6 +192,7 @@ JOIN film f ON fc.film_id = f.film_id
 JOIN inventory i ON f.film_id = i.film_id
 JOIN rental r ON i.inventory_id = r.inventory_id
 JOIN payment p oN r.rental_id = p.rental_id 
+WHERE p.customer_id =:customer_code
 
 GROUP BY c.category_id, c.name, f.film_id, f.title
 ),
@@ -247,6 +257,12 @@ def customer_information(username):
     global customer_code
     customer_code = customer_df.at[0,"Customer ID"]
 
+def six_month_rentals():
+   global customer_code
+   params = {"customer_code": customer_code}
+   recent_rentals_df = pd.read_sql(past_6month_rentals, engine, params=params)
+   st.dataframe(recent_rentals_df, use_container_width = True)
+
 # Runs SQL script to return the customers entire rental history using their customer code
 # populates the dashboard with a table of the data
 def customer_rental_history():
@@ -263,13 +279,20 @@ def seaonal_favorites():
 
 # Runs SQL script to display the customers monthly spending habits 
 # populates the dashboard with a dataframe
-def monthly_customer_spending(): 
-    customer_monthly_spending_df = pd.read_sql(customer_monthly_rentals, engine)
-    st.dataframe(customer_monthly_spending_df, use_container_width=True) 
+def monthly_customer_spending():
+   global customer_code
+   params = {"customer_code": customer_code}
+   customer_monthly_spending_df = pd.read_sql(customer_monthly_rentals, engine, params=params)
+   st.dataframe(customer_monthly_spending_df, use_container_width=True)
+ 
 
 # Runs SQL script to display the category and their corresponding revenue 
 # populates the dashboard with a dataframe
 def category_revenue():
-    category_revenue_df = pd.read_sql(top_category_revenue, engine)
-    st.dataframe(category_revenue_df, use_container_width=True)
+   global customer_code
+   params = {"customer_code": customer_code}
+   category_revenue_df = pd.read_sql(top_category_revenue, engine, params=params)
+   st.dataframe(category_revenue_df, use_container_width=True)
+  
+
     
