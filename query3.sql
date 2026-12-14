@@ -18,11 +18,13 @@ WITH RECURSIVE month_series AS (
     FROM month_series
 
     -- only get months when current month is earlier than previous month
-    WHERE month_start < 
-        (SELECT DATE_TRUNC('month', MAX(payment_date)) :: date 
-        FROM payment
-        )
-    ),
+     WHERE month_start <
+       (SELECT DATE_TRUNC('month', MAX(payment_date)) :: date
+       FROM payment
+       WHERE customer_id = :customer_code
+       )
+   ),
+
 
 -- monthly spending
 monthly_spend AS (
@@ -31,8 +33,6 @@ monthly_spend AS (
     SUM(amount) AS monthly_total 
     FROM payment
     GROUP BY customer_id, DATE_TRUNC('month', payment_date) )
-    
-
 
 -- customers per month
 SELECT 
@@ -52,8 +52,6 @@ CROSS JOIN month_series ms
 LEFT JOIN monthly_spend m
 ON c.customer_id = m.customer_id
 AND ms.month_start = m.month_start
+WHERE c.customer_id =:customer_code
 
-ORDER BY c.customer_id, ms.month_start;
-
-
-
+ORDER BY c.customer_id, ms.month_start; 

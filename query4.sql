@@ -13,6 +13,7 @@ JOIN film f ON fc.film_id = f.film_id
 JOIN inventory i ON f.film_id = i.film_id
 JOIN rental r ON i.inventory_id = r.inventory_id
 JOIN payment p oN r.rental_id = p.rental_id 
+WHERE p.customer_id =:customer_code
 
 GROUP BY c.category_id, c.name, f.film_id, f.title
 ),
@@ -33,5 +34,4 @@ DENSE_RANK() OVER (
 SELECT category, title, total_revenue, total_rentals, revenue_rank
 FROM ranked_films
 WHERE revenue_rank <=5 
-ORDER BY category, revenue_rank, title;
-
+ORDER BY category, revenue_rank, title;     
